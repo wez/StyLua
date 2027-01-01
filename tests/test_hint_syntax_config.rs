@@ -1,15 +1,14 @@
-#[cfg(all(feature = "luau", any(feature = "lua52", feature = "lua53")))]
+#[cfg(feature = "luau")]
 use stylua_lib::{format_code, Config, OutputVerification};
 
 #[test]
-#[cfg(all(feature = "luau", feature = "lua53"))]
-fn test_hint_syntax_luau_for_generic_parameter_list() {
+#[cfg(feature = "luau")]
+fn test_nested_luau_generics_parse_with_default_syntax() {
     let code = r#"
         export type Foo = A<B<C>>
     "#;
-    let result = format_code(code, Config::default(), None, OutputVerification::None);
-    let error = result.unwrap_err().to_string();
-    assert!(error.ends_with("hint: this looks like a conflict with Lua 5.3 and Luau generics syntax, add `syntax = \"Luau\"` to stylua.toml to resolve"));
+    let result = format_code(code, Config::default(), None, OutputVerification::Full);
+    assert_eq!(result.unwrap(), "export type Foo = A<B<C>>\n");
 }
 
 #[test]

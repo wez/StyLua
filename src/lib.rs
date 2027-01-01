@@ -1,7 +1,5 @@
 use context::Context;
 use full_moon::ast::Ast;
-#[cfg(all(feature = "luau", any(feature = "lua52", feature = "lua53")))]
-use full_moon::tokenizer::{Symbol, TokenType};
 use serde::Deserialize;
 use thiserror::Error;
 #[cfg(all(target_arch = "wasm32", feature = "wasm-bindgen"))]
@@ -47,6 +45,13 @@ pub enum LuaVersion {
     /// Parse Cfx Lua code
     #[cfg(feature = "cfxlua")]
     CfxLua,
+    /// Parse Lua 5.5 code
+    #[cfg(feature = "lua55")]
+    Lua55,
+    /// Parse the shingetsu dialect: Lua 5.5 plus Luau syntax, without bitwise
+    /// shift operators.
+    #[cfg(all(feature = "lua55", feature = "luau"))]
+    Shingetsu,
 }
 
 impl From<LuaVersion> for full_moon::LuaVersion {
@@ -69,6 +74,10 @@ impl From<LuaVersion> for full_moon::LuaVersion {
             LuaVersion::LuaJIT => full_moon::LuaVersion::luajit(),
             #[cfg(feature = "cfxlua")]
             LuaVersion::CfxLua => full_moon::LuaVersion::cfxlua(),
+            #[cfg(feature = "lua55")]
+            LuaVersion::Lua55 => full_moon::LuaVersion::lua55(),
+            #[cfg(all(feature = "lua55", feature = "luau"))]
+            LuaVersion::Shingetsu => full_moon::LuaVersion::lua55().with_luau(),
         }
     }
 }
@@ -322,19 +331,6 @@ pub enum OutputVerification {
     None,
 }
 
-#[cfg(all(feature = "luau", feature = "lua53"))]
-fn is_luau_and_lua53_conflict(error: &full_moon::Error) -> bool {
-    match error {
-        full_moon::Error::AstError(ast_error) => match ast_error.token().token_type() {
-            TokenType::Symbol {
-                symbol: Symbol::DoubleGreaterThan,
-            } => ast_error.error_message() == "expected '>' to close generic type parameter list",
-            _ => false,
-        },
-        _ => false,
-    }
-}
-
 #[cfg(all(feature = "luau", feature = "lua52"))]
 fn is_luau_and_lua52_conflict(error: &full_moon::Error) -> bool {
     match error {
@@ -370,14 +366,6 @@ fn print_full_moon_errors(errors: &[full_moon::Error]) -> String {
             .map(|err| "\n - ".to_string() + &print_full_moon_error(err))
             .collect::<String>()
     };
-
-    #[cfg(all(feature = "luau", feature = "lua53"))]
-    {
-        let recommend_luau_syntax = errors.iter().any(is_luau_and_lua53_conflict);
-        if recommend_luau_syntax {
-            error_message += "\nhint: this looks like a conflict with Lua 5.3 and Luau generics syntax, add `syntax = \"Luau\"` to stylua.toml to resolve";
-        }
-    }
 
     #[cfg(all(feature = "luau", feature = "lua52"))]
     {

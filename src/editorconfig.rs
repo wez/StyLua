@@ -98,7 +98,9 @@ property_choice! {
     (Lua54, "lua54"),
     (Luau, "luau"),
     (LuaJIT, "luajit"),
-    (CfxLua, "cfxlua")
+    (CfxLua, "cfxlua"),
+    (Lua55, "lua55"),
+    (Shingetsu, "shingetsu")
 }
 
 property_choice! {
@@ -193,6 +195,10 @@ fn load(mut config: Config, properties: &Properties) -> Config {
             StyluaSyntaxChoice::LuaJIT => LuaVersion::LuaJIT,
             #[cfg(feature = "cfxlua")]
             StyluaSyntaxChoice::CfxLua => LuaVersion::CfxLua,
+            #[cfg(feature = "lua55")]
+            StyluaSyntaxChoice::Lua55 => LuaVersion::Lua55,
+            #[cfg(all(feature = "lua55", feature = "luau"))]
+            StyluaSyntaxChoice::Shingetsu => LuaVersion::Shingetsu,
             // If the feature is not enabled, ignore the value
             #[allow(unreachable_patterns)]
             _ => config.syntax,

@@ -11,6 +11,15 @@ fn format(input: &str, syntax: LuaVersion) -> String {
     format_code(input, config, None, OutputVerification::None).unwrap()
 }
 
+#[cfg(feature = "lua55")]
+fn format_verified(input: &str, syntax: LuaVersion) -> String {
+    let config = Config {
+        syntax,
+        ..Config::default()
+    };
+    format_code(input, config, None, OutputVerification::Full).unwrap()
+}
+
 #[test]
 fn test_standard() {
     insta::glob!("inputs/*.lua", |path| {
@@ -88,6 +97,24 @@ fn test_cfxlua() {
     insta::glob!("inputs-cfxlua/*.lua", |path| {
         let contents = std::fs::read_to_string(path).unwrap();
         insta::assert_snapshot!(format(&contents, LuaVersion::CfxLua));
+    })
+}
+
+#[test]
+#[cfg(feature = "lua55")]
+fn test_lua55() {
+    insta::glob!("inputs-lua55/*.lua", |path| {
+        let contents = std::fs::read_to_string(path).unwrap();
+        insta::assert_snapshot!(format_verified(&contents, LuaVersion::Lua55));
+    })
+}
+
+#[test]
+#[cfg(all(feature = "lua55", feature = "luau"))]
+fn test_shingetsu() {
+    insta::glob!("inputs-shingetsu/*.lua", |path| {
+        let contents = std::fs::read_to_string(path).unwrap();
+        insta::assert_snapshot!(format_verified(&contents, LuaVersion::Shingetsu));
     })
 }
 

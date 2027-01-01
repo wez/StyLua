@@ -251,6 +251,8 @@ convert_enum!(LuaVersion, ArgLuaVersion, {
     #[cfg(feature = "luau")] Luau,
     #[cfg(feature = "luajit")] LuaJIT,
     #[cfg(feature = "cfxlua")] CfxLua,
+    #[cfg(feature = "lua55")] Lua55,
+    #[cfg(all(feature = "lua55", feature = "luau"))] Shingetsu,
 });
 
 convert_enum!(LineEndings, ArgLineEndings, {

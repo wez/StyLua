@@ -396,8 +396,7 @@ dependencies = [
 [[package]]
 name = "full_moon"
 version = "3.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8743fb71b33b7cf2eef6f3df6565df56443a3e29be2fb35e808a417a9fbc72c9"
+source = "git+https://github.com/wez/full-moon.git?branch=s#f3bb8a8ed35025c756c22feadb6b6d6977ef2d4e"
 dependencies = [
  "bytecount",
  "cfg-if",
@@ -411,10 +410,9 @@ dependencies = [
 [[package]]
 name = "full_moon_derive"
 version = "0.11.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "99b4bd12ce56927d1dc5478d21528ea8c4b93ca85ff8f8043b6a5351a2a3c6f7"
+source = "git+https://github.com/wez/full-moon.git?branch=s#f3bb8a8ed35025c756c22feadb6b6d6977ef2d4e"
 dependencies = [
- "indexmap 1.9.3",
+ "indexmap 2.1.0",
  "proc-macro2",
  "quote",
  "syn 1.0.109",

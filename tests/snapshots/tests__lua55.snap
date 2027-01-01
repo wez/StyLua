@@ -1,0 +1,8 @@
+---
+source: tests/tests.rs
+expression: "format_verified(&contents, LuaVersion::Lua55)"
+input_file: tests/inputs-lua55/postfix-attributes.lua
+---
+local a <const>, b = 1, 2
+local c <close> = setmetatable({}, { __close = function() end })
+
