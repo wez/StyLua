@@ -1,5 +1,9 @@
+#[cfg(feature = "lua55")]
+use crate::formatters::lua55::{global_as_local_assignment, local_assignment_as_global};
 #[cfg(feature = "lua54")]
 use full_moon::ast::lua54::Attribute;
+#[cfg(feature = "lua55")]
+use full_moon::ast::lua55::Global;
 #[cfg(feature = "luau")]
 use full_moon::ast::luau::{
     ConstAssignment, ElseIfExpression, GenericDeclaration, GenericDeclarationParameter,
@@ -628,6 +632,22 @@ define_update_trivia!(LocalAssignment, |this, leading, trailing| {
     }
 });
 
+#[cfg(feature = "lua55")]
+define_update_trivia!(Global, |this, leading, trailing| {
+    match this {
+        Global::Assignment(assignment) => Global::Assignment(local_assignment_as_global(
+            global_as_local_assignment(assignment).update_trivia(leading, trailing),
+        )),
+        Global::Wildcard(wildcard) => Global::Wildcard(
+            wildcard
+                .to_owned()
+                .with_global_token(wildcard.global_token().update_leading_trivia(leading))
+                .with_star_token(wildcard.star_token().update_trailing_trivia(trailing)),
+        ),
+        other => panic!("unknown node {:?}", other),
+    }
+});
+
 define_update_trivia!(Stmt, |this, leading, trailing| {
     match this {
         Stmt::Assignment(assignment) => {
@@ -636,6 +656,8 @@ define_update_trivia!(Stmt, |this, leading, trailing| {
         Stmt::LocalAssignment(local_assignment) => {
             Stmt::LocalAssignment(local_assignment.update_trivia(leading, trailing))
         }
+        #[cfg(feature = "lua55")]
+        Stmt::Global(global) => Stmt::Global(global.update_trivia(leading, trailing)),
         Stmt::FunctionCall(function_call) => {
             Stmt::FunctionCall(function_call.update_trivia(leading, trailing))
         }

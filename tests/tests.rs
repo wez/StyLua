@@ -456,6 +456,29 @@ const SplitA = require("SplitA")
 }
 
 #[test]
+#[cfg(feature = "lua55")]
+fn test_sort_requires_leaves_global_requires_in_place() {
+    let input = r#"local Zebra = require("Zebra")
+global Banana = require("Banana")
+local Apple = require("Apple")
+"#;
+
+    let output = format_code(
+        input,
+        Config {
+            syntax: LuaVersion::Lua55,
+            sort_requires: SortRequiresConfig { enabled: true },
+            ..Config::default()
+        },
+        None,
+        OutputVerification::Full,
+    )
+    .unwrap();
+
+    assert_eq!(output, input);
+}
+
+#[test]
 #[cfg(feature = "luau")]
 fn test_sort_requires_luau_rebound_require() {
     let input = r#"local Beta = require("Beta")

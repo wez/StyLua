@@ -1,8 +1,12 @@
+#[cfg(feature = "lua55")]
+use crate::formatters::lua55::{global_as_local_assignment, local_assignment_as_global};
 use crate::{
     context::{create_indent_trivia, create_newline_trivia, Context},
     formatters::trivia::{FormatTriviaType, UpdateLeadingTrivia, UpdateTrailingTrivia},
     shape::Shape,
 };
+#[cfg(feature = "lua55")]
+use full_moon::ast::lua55::Global;
 #[cfg(feature = "luau")]
 use full_moon::ast::luau::{
     ConstAssignment, GenericDeclarationParameter, GenericParameterInfo, IndexedTypeInfo,
@@ -944,6 +948,34 @@ pub fn get_stmt_trailing_trivia(stmt: Stmt) -> (Stmt, Vec<Token>) {
             let (new_assignment, trailing_trivia) =
                 get_local_assignment_trailing_trivia(local_assignment);
             (Stmt::LocalAssignment(new_assignment), trailing_trivia)
+        }
+
+        #[cfg(feature = "lua55")]
+        Stmt::Global(global) => {
+            let (new_global, trailing_trivia) = match *global {
+                Global::Assignment(assignment) => {
+                    let (new_assignment, trailing_trivia) = get_local_assignment_trailing_trivia(
+                        global_as_local_assignment(&assignment),
+                    );
+                    (
+                        Global::Assignment(local_assignment_as_global(new_assignment)),
+                        trailing_trivia,
+                    )
+                }
+                Global::Wildcard(wildcard) => {
+                    let trailing_trivia =
+                        wildcard.star_token().trailing_trivia().cloned().collect();
+                    let star_token = wildcard
+                        .star_token()
+                        .update_trailing_trivia(FormatTriviaType::Replace(vec![]));
+                    (
+                        Global::Wildcard(wildcard.with_star_token(star_token)),
+                        trailing_trivia,
+                    )
+                }
+                other => panic!("unknown node {:?}", other),
+            };
+            (Stmt::Global(Box::new(new_global)), trailing_trivia)
         }
 
         Stmt::FunctionCall(function_call) => {

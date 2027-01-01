@@ -8,6 +8,8 @@ use crate::formatters::compound_assignment::format_compound_assignment;
 use crate::formatters::functions::{format_const_function, format_exported_function};
 #[cfg(any(feature = "lua52", feature = "luajit"))]
 use crate::formatters::goto::{format_goto, format_goto_no_trivia, format_label};
+#[cfg(feature = "lua55")]
+use crate::formatters::lua55::format_global;
 #[cfg(feature = "luau")]
 use crate::formatters::luau::{
     format_exported_type_declaration, format_exported_type_function, format_if_condition_binding,
@@ -1054,6 +1056,8 @@ pub fn format_function_call_stmt(
 /// These are used for range formatting
 pub(crate) mod stmt_block {
     use crate::{context::Context, formatters::block::format_block, shape::Shape};
+    #[cfg(feature = "lua55")]
+    use full_moon::ast::lua55::Global;
     #[cfg(feature = "luau")]
     use full_moon::ast::luau::TypeFunction;
     use full_moon::ast::{
@@ -1324,6 +1328,24 @@ pub(crate) mod stmt_block {
                 let body = local_function.body().to_owned().with_block(block);
                 Stmt::LocalFunction(Box::new(local_function.to_owned().with_body(body)))
             }
+            #[cfg(feature = "lua55")]
+            Stmt::Global(global) => match global.as_ref() {
+                Global::Assignment(assignment) => {
+                    let expressions = assignment
+                        .expressions()
+                        .pairs()
+                        .map(|pair| {
+                            pair.to_owned().map(|expression| {
+                                format_expression_block(ctx, &expression, block_shape)
+                            })
+                        })
+                        .collect();
+                    Stmt::Global(Box::new(Global::Assignment(
+                        assignment.to_owned().with_expressions(expressions),
+                    )))
+                }
+                _ => stmt.to_owned(),
+            },
             Stmt::NumericFor(numeric_for) => {
                 let block = format_block(ctx, numeric_for.block(), block_shape);
                 Stmt::NumericFor(Box::new(numeric_for.to_owned().with_block(block)))
@@ -1461,6 +1483,7 @@ pub fn format_stmt(ctx: &Context, stmt: &Stmt, shape: Shape) -> Stmt {
         #[cfg(feature = "luau")] TypeFunction = format_type_function_stmt,
         #[cfg(any(feature = "lua52", feature = "luajit"))] Goto = format_goto,
         #[cfg(any(feature = "lua52", feature = "luajit"))] Label = format_label,
+        #[cfg(feature = "lua55")] Global = format_global,
     })
 }
 

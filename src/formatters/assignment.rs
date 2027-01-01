@@ -405,10 +405,11 @@ pub fn format_assignment(ctx: &Context, assignment: &Assignment, shape: Shape) -
 fn format_local_no_assignment(
     ctx: &Context,
     assignment: &LocalAssignment,
+    keyword: &str,
     shape: Shape,
 ) -> LocalAssignment {
-    let local_token = fmt_symbol!(ctx, assignment.local_token(), "local ", shape);
-    let shape = shape + 6; // 6 = "local "
+    let local_token = fmt_symbol!(ctx, assignment.local_token(), keyword, shape);
+    let shape = shape + keyword.len();
 
     #[cfg(feature = "lua55")]
     let prefix_attribute = assignment
@@ -454,10 +455,22 @@ fn format_local_no_assignment(
 pub fn format_local_assignment_no_trivia(
     ctx: &Context,
     assignment: &LocalAssignment,
+    shape: Shape,
+) -> LocalAssignment {
+    format_declaration_no_trivia(ctx, assignment, "local ", shape)
+}
+
+/// Formats `assignment` as a declaration introduced by `keyword`, which
+/// includes its trailing space. The keyword replaces the text of
+/// `assignment.local_token()`, keeping its comments.
+pub fn format_declaration_no_trivia(
+    ctx: &Context,
+    assignment: &LocalAssignment,
+    keyword: &str,
     mut shape: Shape,
 ) -> LocalAssignment {
     if assignment.expressions().is_empty() {
-        format_local_no_assignment(ctx, assignment, shape)
+        format_local_no_assignment(ctx, assignment, keyword, shape)
     } else {
         // Check if the assignment expression or equals token contain comments. If they do, we bail out of determining any tactics
         // and format multiline
@@ -467,7 +480,7 @@ pub fn format_local_assignment_no_trivia(
             || trivia_util::punctuated_inline_comments(assignment.expressions(), true);
 
         // Firstly attempt to format the assignment onto a single line, using an infinite column width shape
-        let local_token = fmt_symbol!(ctx, assignment.local_token(), "local ", shape);
+        let local_token = fmt_symbol!(ctx, assignment.local_token(), keyword, shape);
 
         let mut name_list = try_format_punctuated(
             ctx,
@@ -553,7 +566,7 @@ pub fn format_local_assignment_no_trivia(
         // Test the assignment to see if its over width
         let singleline_shape = shape
             + (strip_leading_trivia(&name_list).to_string().len()
-                + 6 // 6 = "local "
+                + keyword.len()
                 + 3 // 3 = " = "
                 + type_specifier_len
                 + strip_trailing_trivia(&expr_list).to_string().len());
@@ -568,7 +581,10 @@ pub fn format_local_assignment_no_trivia(
                 Some(1),
             );
             let shape = shape
-                + (strip_leading_trivia(&name_list).to_string().len() + 6 + 3 + type_specifier_len);
+                + (strip_leading_trivia(&name_list).to_string().len()
+                    + keyword.len()
+                    + 3
+                    + type_specifier_len);
 
             let (new_expr_list, new_equal_token) =
                 attempt_assignment_tactics(ctx, assignment.expressions(), shape, equal_token);

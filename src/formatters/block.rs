@@ -1,5 +1,7 @@
 #[cfg(feature = "luau")]
 use crate::formatters::general::format_symbol;
+#[cfg(feature = "lua55")]
+use crate::formatters::lua55::{global_token, with_global_token};
 use crate::{
     context::{create_indent_trivia, create_newline_trivia, Context, FormatNode},
     fmt_symbol,
@@ -18,6 +20,8 @@ use crate::{
     },
     shape::Shape,
 };
+#[cfg(feature = "lua55")]
+use full_moon::ast::lua55::Global;
 #[cfg(feature = "luau")]
 use full_moon::ast::luau::LuauAttribute;
 use full_moon::ast::{
@@ -379,6 +383,13 @@ fn stmt_remove_leading_newlines(stmt: Stmt) -> Stmt {
             local_assignment.local_token(),
             with_local_token
         ),
+        #[cfg(feature = "lua55")]
+        Stmt::Global(global) => {
+            let token = global_token(&global);
+            let leading_trivia = trivia_remove_leading_newlines(token.leading_trivia().collect());
+            let token = token.update_leading_trivia(FormatTriviaType::Replace(leading_trivia));
+            Stmt::Global(Box::new(with_global_token(*global, token)))
+        }
         Stmt::LocalFunction(local_function) => {
             #[cfg(feature = "luau")]
             if let Some(attributes) = strip_attribute_leading_newlines(local_function.attributes())
@@ -575,6 +586,14 @@ fn stmt_ends_with_identifier_or_parentheses(stmt: &Stmt) -> bool {
         Stmt::LocalAssignment(local_assignment) => match local_assignment.expressions().last() {
             Some(pair) => expression_ends_with_identifier_or_parentheses(pair.value()),
             None => false,
+        },
+        #[cfg(feature = "lua55")]
+        Stmt::Global(global) => match global.as_ref() {
+            Global::Assignment(assignment) => match assignment.expressions().last() {
+                Some(pair) => expression_ends_with_identifier_or_parentheses(pair.value()),
+                None => false,
+            },
+            _ => false,
         },
         #[cfg(feature = "luau")]
         Stmt::ConstAssignment(const_assignment) => match const_assignment.expressions().last() {

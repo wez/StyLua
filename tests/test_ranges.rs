@@ -464,3 +464,23 @@ fn test_range_nested_in_function_expression_in_table() {
     "###
     );
 }
+
+#[test]
+#[cfg(feature = "lua55")]
+fn test_global_function_body_in_range() {
+    insta::assert_snapshot!(
+        format(
+            r###"global   f   =   function()
+    ||local   x   =   1||
+end
+global   *
+"###,
+        ),
+        @r###"
+    global   f   =   function()
+    	local x = 1
+    end
+    global   *
+    "###
+    );
+}
