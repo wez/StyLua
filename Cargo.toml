@@ -21,9 +21,31 @@ bench = false
 name = "stylua"
 path = "src/cli/main.rs"
 bench = false
+required-features = ["cli"]
+
+[[test]]
+name = "cli"
+path = "tests/cli.rs"
+required-features = ["cli"]
 
 [features]
-default = ["editorconfig", "wasm-bindgen", "lsp"]
+default = ["cli", "editorconfig", "wasm-bindgen", "lsp"]
+# Builds the `stylua` binary. Library users can disable default features to
+# leave out the command-line dependencies.
+cli = [
+    "anyhow",
+    "clap",
+    "console",
+    "crossbeam-channel",
+    "env_logger",
+    "globset",
+    "ignore",
+    "num_cpus",
+    "serde_json",
+    "similar",
+    "threadpool",
+    "toml",
+]
 serialize = []
 fromstr = ["strum"]
 luau = ["full_moon/roblox"]
@@ -34,30 +56,30 @@ luajit = ["full_moon/luajit"]
 cfxlua = ["lua54", "full_moon/cfxlua"]
 lua55 = ["lua54", "full_moon/lua55"]
 editorconfig = ["ec4rs"]
-lsp = ["lsp-server", "lsp-types", "lsp-textdocument"]
+lsp = ["cli", "lsp-server", "lsp-types", "lsp-textdocument"]
 
 [dependencies]
-anyhow = "1.0.75"
+anyhow = { version = "1.0.75", optional = true }
 cfg-if = "1.0.0"
-clap = { version = "3.1.6", features = ["derive"] }
-console = "0.15.7"
-crossbeam-channel = "0.5.15"
+clap = { version = "3.1.6", features = ["derive"], optional = true }
+console = { version = "0.15.7", optional = true }
+crossbeam-channel = { version = "0.5.15", optional = true }
 ec4rs = { version = "1.0.2", optional = true }
-env_logger = { version = "0.10.0", default-features = false }
+env_logger = { version = "0.10.0", default-features = false, optional = true }
 full_moon = { git = "https://github.com/wez/full-moon.git", branch = "s" }
-globset = "0.4.13"
-ignore = "0.4.20"
+globset = { version = "0.4.13", optional = true }
+ignore = { version = "0.4.20", optional = true }
 lazy_static = "1.4.0"
 log = "0.4.20"
-num_cpus = "1.16.0"
+num_cpus = { version = "1.16.0", optional = true }
 regex = "1.10.2"
-serde = "1.0.188"
-serde_json = "1.0.108"
-similar = { version = "2.3.0", features = ["text", "inline", "serde", "bytes"] }
+serde = { version = "1.0.188", features = ["derive"] }
+serde_json = { version = "1.0.108", optional = true }
+similar = { version = "2.3.0", features = ["text", "inline", "serde", "bytes"], optional = true }
 strum = { version = "0.25.0", features = ["derive"], optional = true }
 thiserror = "1.0.49"
-threadpool = "1.8.1"
-toml = "0.8.1"
+threadpool = { version = "1.8.1", optional = true }
+toml = { version = "0.8.1", optional = true }
 lsp-server = { version = "0.7", optional = true }
 lsp-types = { version = "0.97", optional = true }
 lsp-textdocument = { version = "0.4.2", optional = true }

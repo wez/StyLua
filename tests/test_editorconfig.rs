@@ -58,7 +58,7 @@ fn test_empty_root() {
 
 // Subdirectory with a StyLua configuration file
 #[test]
-#[cfg(feature = "editorconfig")]
+#[cfg(all(feature = "editorconfig", feature = "cli"))]
 fn test_stylua_toml() {
     insta::glob!("inputs-editorconfig/stylua-toml/*.lua", |path| {
         // Save file contents
