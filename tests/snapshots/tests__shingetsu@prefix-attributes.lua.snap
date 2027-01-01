@@ -1,0 +1,8 @@
+---
+source: tests/tests.rs
+expression: "format_verified(&contents, LuaVersion::Shingetsu)"
+input_file: tests/inputs-shingetsu/prefix-attributes.lua
+---
+local <const> x: number, y: string = 1, "a"
+local <const> z: number
+

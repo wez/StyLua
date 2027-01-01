@@ -14,6 +14,8 @@ use full_moon::tokenizer::{Symbol, TokenType};
 use crate::formatters::general::format_symbol;
 #[cfg(feature = "lua54")]
 use crate::formatters::lua54::format_attribute;
+#[cfg(feature = "lua55")]
+use crate::formatters::lua55::format_prefix_attribute;
 #[cfg(feature = "luau")]
 use crate::formatters::luau::{
     const_keyword_token_ref, format_export_keyword, format_type_specifier,
@@ -407,6 +409,14 @@ fn format_local_no_assignment(
 ) -> LocalAssignment {
     let local_token = fmt_symbol!(ctx, assignment.local_token(), "local ", shape);
     let shape = shape + 6; // 6 = "local "
+
+    #[cfg(feature = "lua55")]
+    let prefix_attribute = assignment
+        .prefix_attribute()
+        .map(|attribute| format_prefix_attribute(ctx, attribute, shape));
+    #[cfg(feature = "lua55")]
+    let shape = shape + prefix_attribute.as_ref().map_or(0, |x| x.to_string().len());
+
     let name_list = try_format_punctuated(
         ctx,
         assignment.names(),
@@ -432,6 +442,8 @@ fn format_local_no_assignment(
     let local_assignment = local_assignment.with_attributes(attributes);
     #[cfg(feature = "luau")]
     let local_assignment = local_assignment.with_type_specifiers(type_specifiers);
+    #[cfg(feature = "lua55")]
+    let local_assignment = local_assignment.with_prefix_attribute(prefix_attribute);
 
     local_assignment
         .with_local_token(local_token)
@@ -487,6 +499,11 @@ pub fn format_local_assignment_no_trivia(
             .map(|x| x.map(|attribute| format_attribute(ctx, attribute, shape)))
             .collect();
 
+        #[cfg(feature = "lua55")]
+        let prefix_attribute = assignment
+            .prefix_attribute()
+            .map(|attribute| format_prefix_attribute(ctx, attribute, shape));
+
         #[cfg(feature = "luau")]
         let type_specifiers: Vec<Option<TypeSpecifier>> = assignment
             .type_specifiers()
@@ -506,6 +523,10 @@ pub fn format_local_assignment_no_trivia(
             type_specifier_len += type_specifiers.iter().fold(0, |acc, x| {
                 acc + x.as_ref().map_or(0, |y| y.to_string().len())
             });
+        }
+        #[cfg(feature = "lua55")]
+        {
+            type_specifier_len += prefix_attribute.as_ref().map_or(0, |x| x.to_string().len());
         }
 
         #[cfg(feature = "luau")]
@@ -560,6 +581,8 @@ pub fn format_local_assignment_no_trivia(
         let local_assignment = local_assignment.with_attributes(attributes);
         #[cfg(feature = "luau")]
         let local_assignment = local_assignment.with_type_specifiers(type_specifiers);
+        #[cfg(feature = "lua55")]
+        let local_assignment = local_assignment.with_prefix_attribute(prefix_attribute);
         local_assignment
             .with_local_token(local_token)
             .with_equal_token(Some(equal_token))

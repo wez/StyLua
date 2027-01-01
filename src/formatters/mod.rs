@@ -13,6 +13,8 @@ pub mod functions;
 pub mod goto;
 #[cfg(feature = "lua54")]
 pub mod lua54;
+#[cfg(feature = "lua55")]
+pub mod lua55;
 #[cfg(feature = "luau")]
 pub mod luau;
 pub mod stmt;

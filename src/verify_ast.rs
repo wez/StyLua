@@ -464,4 +464,19 @@ mod tests {
         let mut ast_verifier = AstVerifier::new();
         assert!(ast_verifier.compare(input_ast, output_ast));
     }
+
+    #[test]
+    #[cfg(feature = "lua55")]
+    fn test_different_local_prefix_attribute() {
+        let lua55 = full_moon::LuaVersion::lua55();
+        let input_ast = full_moon::parse_fallible("local <const> x = 1", lua55)
+            .into_result()
+            .unwrap();
+        let output_ast = full_moon::parse_fallible("local x = 1", lua55)
+            .into_result()
+            .unwrap();
+
+        let mut ast_verifier = AstVerifier::new();
+        assert!(!ast_verifier.compare(input_ast, output_ast));
+    }
 }
